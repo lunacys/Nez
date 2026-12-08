@@ -261,7 +261,7 @@ namespace System.Collections.Generic
 		public void UpdatePriority(T node, int priority)
 		{
 			Insist.IsNotNull(node, "node cannot be null");
-			Insist.IsFalse(Contains(node), "Cannot call UpdatePriority() on a node which is not enqueued: " + node);
+			Insist.IsTrue(Contains(node), "Cannot call UpdatePriority() on a node which is not enqueued: " + node);
 
 			node.Priority = priority;
 			OnNodeUpdated(node);
