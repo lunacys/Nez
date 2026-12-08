@@ -18,11 +18,21 @@ namespace Nez.ImGuiTools
 		public bool HideHiddenFolders = true;
 		public bool OnlyAllowFolders;
 		public bool DontAllowTraverselBeyondRootFolder;
+		public bool AllowCreatingNewFiles;
+
+		private string _newFileNameBuffer = string.Empty;
+		private string _extensionsString;
 
 		public static FilePicker GetFolderPicker(object o, string startingPath)
 			=> GetFilePicker(o, startingPath, null, true);
 
-		public static FilePicker GetFilePicker(object o, string startingPath, string searchFilter = null, bool onlyAllowFolders = false)
+		public static FilePicker GetFilePicker(
+			object o,
+			string startingPath,
+			string searchFilter = null,
+			bool onlyAllowFolders = false,
+			bool allowCreatingNewFiles = false
+		)
 		{
 			if (File.Exists(startingPath))
 			{
@@ -41,15 +51,18 @@ namespace Nez.ImGuiTools
 				fp.RootFolder = startingPath;
 				fp.CurrentFolder = startingPath;
 				fp.OnlyAllowFolders = onlyAllowFolders;
+				fp.AllowCreatingNewFiles = allowCreatingNewFiles;
 
 				if (searchFilter != null)
 				{
+					fp._extensionsString = searchFilter;
 					if (fp.AllowedExtensions != null)
 						fp.AllowedExtensions.Clear();
 					else
 						fp.AllowedExtensions = new List<string>();
-					
-					fp.AllowedExtensions.AddRange(searchFilter.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
+
+					fp.AllowedExtensions.AddRange(searchFilter.Split(new char[] { '|' },
+						StringSplitOptions.RemoveEmptyEntries));
 				}
 
 				_filePickers.Add(o, fp);
@@ -111,7 +124,12 @@ namespace Nez.ImGuiTools
 							var name = Path.GetFileName(fse);
 							bool isSelected = SelectedFile == fse;
 							if (ImGui.Selectable(name, isSelected, ImGuiSelectableFlags.DontClosePopups))
+							{
 								SelectedFile = fse;
+								if (SelectedFile != null)
+									_newFileNameBuffer =
+										Path.GetRelativePath(Environment.CurrentDirectory, SelectedFile);
+							}
 
 							if (ImGui.IsMouseDoubleClicked(0))
 							{
@@ -124,6 +142,17 @@ namespace Nez.ImGuiTools
 			}
 			ImGui.EndChildFrame();
 
+			if (AllowCreatingNewFiles && !OnlyAllowFolders)
+			{
+				ImGui.Text("File Name:");
+				ImGui.SameLine();
+				ImGui.InputText("##newFileName", ref _newFileNameBuffer, 256);
+			}
+
+			if (_extensionsString != null)
+			{
+				ImGui.Text("Extensions: " + _extensionsString);
+			}
 
 			if (ImGui.Button("Cancel"))
 			{
@@ -142,12 +171,23 @@ namespace Nez.ImGuiTools
 					ImGui.CloseCurrentPopup();
 				}
 			}
-			else if (SelectedFile != null)
+			else if (!AllowCreatingNewFiles && SelectedFile != null)
 			{
 				ImGui.SameLine();
 				if (ImGui.Button("Open"))
 				{
 					result = true;
+					ImGui.CloseCurrentPopup();
+				}
+			}
+			else if (AllowCreatingNewFiles)
+			{
+				// create new or overwrite
+				ImGui.SameLine();
+				if (ImGui.Button("Create"))
+				{
+					result = true;
+					SelectedFile = Path.Combine(CurrentFolder, _newFileNameBuffer);
 					ImGui.CloseCurrentPopup();
 				}
 			}
