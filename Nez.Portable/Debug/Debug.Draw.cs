@@ -143,10 +143,15 @@ namespace Nez
 		[Conditional("DEBUG")]
 		public static void DrawText(string text, Color color, float duration = 1f, float scale = 1f)
 		{
-			if (!Core.DebugRenderEnabled)
-				return;
+			//if (!Core.DebugRenderEnabled)
+			//	return;
 
 			_screenSpaceDebugDrawItems.Add(new DebugDrawItem(text, color, duration, scale));
+		}
+
+		public static void DrawText(string text, Vector2 position, Color color, float duration = 1f, float scale = 1f)
+		{
+			_screenSpaceDebugDrawItems.Add(new DebugDrawItem(Graphics.Instance.BitmapFont, text, position, color, duration, scale));
 		}
 	}
 }
