@@ -83,6 +83,9 @@ namespace Nez.ParticleDesigner
 			// texture could be either a separate file or base64 encoded tiff
 			if (data != null)
 			{
+				if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))
+					throw new PlatformNotSupportedException("ParticleDesigner base64-encoded textures require Windows 6.1 or later (System.Drawing).");
+
 				using (var memoryStream = new MemoryStream(Convert.FromBase64String((string)data), writable: false))
 				{
 					using (var stream = new GZipStream(memoryStream, CompressionMode.Decompress))
